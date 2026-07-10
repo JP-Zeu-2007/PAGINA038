@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego Educativo - Mario Bros + Pizarra Mejorado</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #loginScreen {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        #loginScreen h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: bold;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .game-container {
+            position: relative;
+            display: none;
+        }
+
+        #gameCanvas {
+            border: 3px solid #333;
+            background: #87CEEB;
+        }
+
+        .powerup-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            display: none;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .enemy-counter {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
+        #drawingScreen {
+            display: none;
+            background: #f0f4f8;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 1200px;
+            width: 95%;
+        }
+
+        .score-display {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: gold;
+            padding: 15px 25px;
+            border-radius: 25px;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 1000;
+        }
+
+        .drawing-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .timer {
+            font-size: 32px;
+            font-weight: bold;
+            color: #e74c3c;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .instruction {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+            background: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .toolbar {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .colors {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .color-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .color-btn.selected {
+            border-color: #333;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        }
+
+        .shapes {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .shape-btn {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .shape-btn:hover {
+            background: #667eea;
+            transform: scale(1.1);
+        }
+
+        .shape-btn.selected-shape {
+            border-color: #667eea;
+            background: #e8eaf6;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+        }
+
+        .tools {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .tool-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .tool-btn.selected-tool {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        #drawingCanvas {
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 10px;
+            cursor: crosshair;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .bottom-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .animation-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            flex-direction: column;
+        }
+
+        .points-animation {
+            font-size: 72px;
+            color: gold;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .next-btn {
+            margin-top: 30px;
+            padding: 20px 60px;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="score-display" id="scoreDisplay">⭐ 0 puntos</div>
+
+    <!-- Pantalla de inicio -->
+    <div id="loginScreen">
+        <h1>🎮 Juego Educativo</h1>
+        <div class="input-group">
+            <label for="username">Nombre del usuario:</label>
+            <input type="text" id="username" placeholder="Escribe tu nombre">
+        </div>
+        <div class="input-group">
+            <label for="grade">Grado:</label>
+            <select id="grade">
+                <option value="2">2do Primaria</option>
+                <option value="3">3ro Primaria</option>
+                <option value="4">4to Primaria</option>
+                <option value="5">5to Primaria</option>
+                <option value="6">6to Primaria</option>
+            </select>
+        </div>
+        <button onclick="startGame()">Aceptar</button>
+    </div>
+
+    <!-- Canvas del juego -->
+    <div class="game-container" id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+        <div class="powerup-indicator" id="powerupIndicator"></div>
+        <div class="enemy-counter" id="enemyCounter"></div>
+    </div>
+
+    <!-- Pantalla de dibujo -->
+    <div id="drawingScreen">
+        <div class="drawing-header">
+            <div class="instruction" id="instruction">Dibuja un tiburón</div>
+            <div class="timer" id="timer">02:00</div>
+        </div>
+        <div class="toolbar">
+            <div class="colors" id="colors"></div>
+            <div class="shapes" id="shapes"></div>
+            <div class="tools">
+                <button class="tool-btn selected-tool" id="pencilTool" onclick="setTool('pencil')">✏️ Lápiz</button>
+                <button class="tool-btn" id="eraserTool" onclick="setTool('eraser')">🧹 Borrador</button>
+                <button class="tool-btn" id="bucketTool" onclick="setTool('bucket')">🪣 Cubeta</button>
+                <button class="tool-btn" onclick="undo()">↩️ Deshacer</button>
+                <button class="tool-btn" onclick="redo()">↪️ Rehacer</button>
+                <button class="tool-btn" onclick="clearCanvas()">🗑️ Limpiar</button>
+            </div>
+        </div>
+        <canvas id="drawingCanvas" width="1000" height="500"></canvas>
+        <div class="bottom-buttons">
+            <button onclick="evaluateDrawing()">✅ Aceptar y Evaluar</button>
+        </div>
+    </div>
+
+    <!-- Overlay de animación -->
+    <div class="animation-overlay" id="animationOverlay">
+        <div class="points-animation" id="pointsAnimation"></div>
+        <button class="next-btn" id="nextButton" onclick="nextLevel()" style="display:none;">Siguiente ➡️</button>
+    </div>
+
+    <script>
+        // Variables globales
+        let totalPoints = 0;
+        let currentLevel = 1;
+        let gameCompleted = false;
+        let currentInstruction = "";
+        let usedInstructions = [];
+        
+        // Lista de instrucciones para dibujo
+        const instructions = [
+            "Dibuja un tiburón 🦈",
+            "Dibuja un gato 🐱",
+            "Dibuja un perro 🐶",
+            "Dibuja una casa 🏠",
+            "Dibuja un árbol 🌳",
+            "Dibuja un sol ☀️",
+            "Dibuja una flor 🌸",
+            "Dibuja un carro 🚗",
+            "Dibuja una estrella ⭐",
+            "Dibuja un corazón ❤️",
+            "Resuelve: 5 + 3 = ?",
+            "Resuelve: 10 - 4 = ?",
+            "Resuelve: 7 + 2 = ?",
+            "Resuelve: 9 - 5 = ?",
+            "Resuelve: 6 + 4 = ?"
+        ];
+
+        // Iniciar juego
+        function startGame() {
+            const username = document.getElementById('username').value;
+            if (!username) {
+                alert('Por favor, escribe tu nombre');
+                return;
+            }
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('scoreDisplay').style.display = 'block';
+            startPlatformLevel();
+        }
+
+        // Juego de plataformas mejorado
+        class PlatformGame {
+            constructor(level) {
+                this.level = level;
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                document.getElementById('gameContainer').style.display = 'block';
+                document.getElementById('drawingScreen').style.display = 'none';
+                
+                // Mundo más grande con scroll
+                this.worldWidth = 1600 + (level * 400);
+                this.camera = { x: 0, y: 0 };
+                
+                this.player = {
+                    x: 50,
+                    y: 300,
+                    width: 30,
+                    height: 40,
+                    velocityY: 0,
+                    velocityX: 0,
+                    jumping: false,
+                    speed: 5,
+                    invincible: false,
+                    invincibleTimer: 0,
+                    hasLaser: false,
+                    laserTimer: 0
+                };
+                
+                this.gravity = 0.8;
+                this.jumpForce = -12;
+                this.platforms = [];
+                this.coins = [];
+                this.enemies = [];
+                this.powerups = [];
+                this.flag = { x: this.worldWidth - 100, y: 200, collected: false };
+                this.keys = {};
+                this.gameOver = false;
+                this.levelComplete = false;
+                this.lasers = [];
+                this.particles = [];
+                
+                this.generateLevel();
+                this.setupEventListeners();
+                this.gameLoop();
+            }
+            
+            generateLevel() {
+                // Plataformas más complejas según el nivel
+                this.platforms = [
+                    { x: 0, y: 480, width: this.worldWidth, height: 20 } // suelo base
+                ];
+                
+                // Plataformas flotantes
+                for (let i = 0; i < 10 + this.level * 2; i++) {
+                    this.platforms.push({
+                        x: 200 + i * 150,
+                        y: 350 - (i % 3) * 80,
+                        width: 100 + Math.random() * 50,
+                        height: 15
+                    });
+                }
+                
+                // Monedas
+                this.coins = [];
+                for (let i = 0; i < 20 + this.level * 5; i++) {
+                    this.coins.push({
+                        x: 100 + Math.random() * (this.worldWidth - 200),
+                        y: 50 + Math.random() * 380,
+                        radius: 8,
+                        collected: false
+                    });
+                }
+                
+                // Enemigos (más en niveles superiores)
+                this.enemies = [];
+                const enemyCount = 3 + this.level * 2;
+                for (let i = 0; i < enemyCount; i++) {
+                    this.enemies.push({
+                        x: 300 + Math.random() * (this.worldWidth - 600),
+                        y: 400,
+                        width: 30,
+                        height: 30,
+                        velocityX: 1 + Math.random() * this.level,
+                        velocityY: 0,
+                        type: Math.random() > 0.7 ? 'flying' : 'ground',
+                        alive: true
+                    });
+                }
+                
+                // Power-ups
+                this.powerups = [];
+                for (let i = 0; i < 3; i++) {
+                    this.powerups.push({
+                        x: 500 + Math.random() * (this.worldWidth - 1000),
+                        y: 200 + Math.random() * 200,
+                        width: 25,
+                        height: 25,
+                        type: Math.random() > 0.5 ? 'star' : 'laser',
+                        collected: false
+                    });
+                }
+                
+                this.flag = { x: this.worldWidth - 100, y: 350, collected: false };
+            }
+            
+            setupEventListeners() {
+                this.keydownHandler = (e) => {
+                    this.keys[e.key] = true;
+                    if (e.key === ' ' && !this.player.jumping && this.player.velocityY === 0) {
+                        this.player.velocityY = this.jumpForce;
+                        this.player.jumping = true;
+                    }
+                    // Disparar láser
+                    if (e.key === 'x' && this.player.hasLaser) {
+                        this.shootLaser();
+                    }
+                };
+                
+                this.keyupHandler = (e) => {
+                    this.keys[e.key] = false;
+                };
+                
+                window.addEventListener('keydown', this.keydownHandler);
+                window.addEventListener('keyup', this.keyupHandler);
+            }
+            
+            shootLaser() {
+                if (this.player.laserTimer > 0) {
+                    this.lasers.push({
+                        x: this.player.x + this.player.width,
+                        y: this.player.y + this.player.height / 2,
+                        velocityX: 10,
+                        velocityY: 0,
+                        width: 20,
+                        height: 5
+                    });
+                }
+            }
+            
+            update() {
+                if (this.gameOver || this.levelComplete) return;
+                
+                // Movimiento horizontal
+                this.player.velocityX = 0;
+                if (this.keys['ArrowLeft']) this.player.velocityX = -this.player.speed;
+                if (this.keys['ArrowRight']) this.player.velocityX = this.player.speed;
+                
+                this.player.x += this.player.velocityX;
+                
+                // Gravedad
+                this.player.velocityY += this.gravity;
+                this.player.y += this.player.velocityY;
+                
+                // Colisión con plataformas
+                let onGround = false;
+                this.platforms.forEach(platform => {
+                    if (this.player.y + this.player.height > platform.y &&
+                        this.player.y < platform.y + platform.height &&
+                        this.player.x + this.player.width > platform.x &&
+                        this.player.x < platform.x + platform.width) {
+                        
+                        if (this.player.velocityY > 0) {
+                            this.player.y = platform.y - this.player.height;
+                            this.player.velocityY = 0;
+                            this.player.jumping = false;
+                            onGround = true;
+                        }
+                    }
+                });
+                
+                // Límites del mundo
+                if (this.player.x < 0) this.player.x = 0;
+                if (this.player.x + this.player.width > this.worldWidth) {
+                    this.player.x = this.worldWidth - this.player.width;
+                }
+                if (this.player.y > 600) {
+                    this.gameOver = true;
+                    setTimeout(() => this.restartLevel(), 1000);
+                }
+                
+                // Actualizar cámara
+                this.camera.x = this.player.x - 400;
+                if (this.camera.x < 0) this.camera.x = 0;
+                if (this.camera.x > this.worldWidth - 800) this.camera.x = this.worldWidth - 800;
+                
+                // Actualizar enemigos
+                this.enemies.forEach(enemy => {
+                    if (!enemy.alive) return;
+                    
+                    if (enemy.type === 'ground') {
+                        enemy.x += enemy.velocityX;
+                        enemy.velocityY += this.gravity;
+                        enemy.y += enemy.velocityY;
+                        
+                        // Colisión con plataformas para enemigos
+                        this.platforms.forEach(platform => {
+                            if (enemy.y + enemy.height > platform.y &&
+                                enemy.y < platform.y + platform.height &&
+                                enemy.x + enemy.width > platform.x &&
+                                enemy.x < platform.x + platform.width) {
+                                enemy.y = platform.y - enemy.height;
+                                enemy.velocityY = 0;
+                            }
+                        });
+                        
+                        // Cambiar dirección en bordes
+                        if (enemy.x < 100 || enemy.x > this.worldWidth - 200) {
+                            enemy.velocityX *= -1;
+                        }
+                    } else {
+                        // Enemigo volador
+                        enemy.x += enemy.velocityX;
+                        enemy.y += Math.sin(Date.now() / 1000 + enemy.x) * 3;
+                        if (enemy.x < 100 || enemy.x > this.worldWidth - 200) {
+                            enemy.velocityX *= -1;
+                        }
+                    }
+                    
+                    // Colisión jugador-enemigo
+                    if (this.checkCollision(this.player, enemy)) {
+                        if (this.player.invincible) {
+                            enemy.alive = false;
+                            totalPoints += 100;
+                            this.createParticles(enemy.x, enemy.y);
+                        } else if (this.player.velocityY > 0 && this.player.y + this.player.height < enemy.y + enemy.height/2) {
+                            // Saltar sobre enemigo
+                            enemy.alive = false;
+                            this.player.velocityY = this.jumpForce / 2;
+                            totalPoints += 50;
+                            this.createParticles(enemy.x, enemy.y);
+                        } else {
+                            this.gameOver = true;
+                            setTimeout(() => this.restartLevel(), 1000);
+                        }
+                    }
+                });
+                
+                // Actualizar láseres
+                this.lasers = this.lasers.filter(laser => {
+                    laser.x += laser.velocityX;
+                    
+                    // Colisión láser-enemigo
+                    this.enemies.forEach(enemy => {
+                        if (enemy.alive && this.checkCollision(laser, enemy)) {
+                            enemy.alive = false;
+                            totalPoints += 75;
+                            this.createParticles(enemy.x, enemy.y);
+                        }
+                    });
+                    
+                    return laser.x < this.camera.x + 900;
+                });
+                
+                // Actualizar power-ups
+                this.powerups.forEach(powerup => {
+                    if (!powerup.collected && this.checkCollision(this.player, powerup)) {
+                        powerup.collected = true;
+                        if (powerup.type === 'star') {
+                            this.player.invincible = true;
+                            this.player.invincibleTimer = 300; // 5 segundos
+                        } else if (powerup.type === 'laser') {
+                            this.player.hasLaser = true;
+                            this.player.laserTimer = 500; // ~8 segundos
+                        }
+                        totalPoints += 25;
+                    }
+                });
+                
+                // Actualizar temporizadores de power-ups
+                if (this.player.invincibleTimer > 0) {
+                    this.player.invincibleTimer--;
+                    if (this.player.invincibleTimer === 0) {
+                        this.player.invincible = false;
+                    }
+                }
+                if (this.player.laserTimer > 0) {
+                    this.player.laserTimer--;
+                    if (this.player.laserTimer === 0) {
+                        this.player.hasLaser = false;
+                    }
+                }
+                
+                // Actualizar partículas
+                this.particles = this.particles.filter(p => {
+                    p.life--;
+                    return p.life > 0;
+                });
+                
+                // Recolectar monedas
+                this.coins.forEach(coin => {
+                    if (!coin.collected) {
+                        const dx = (this.player.x + this.player.width/2) - coin.x;
+                        const dy = (this.player.y + this.player.height/2) - coin.y;
+                        if (Math.sqrt(dx*dx + dy*dy) < coin.radius + 20) {
+                            coin.collected = true;
+                            totalPoints += 10;
+                            this.updateScoreDisplay();
+                        }
+                    }
+                });
+                
+                // Colisión con bandera
+                const dx = (this.player.x + this.player.width/2) - this.flag.x;
+                const dy = (this.player.y + this.player.height/2) - this.flag.y;
+                if (Math.sqrt(dx*dx + dy*dy) < 50 && !this.flag.collected) {
+                    this.flag.collected = true;
+                    this.levelComplete = true;
+                    totalPoints += 100;
+                    this.updateScoreDisplay();
+                    setTimeout(() => this.startDrawingLevel(), 1500);
+                }
+                
+                // Actualizar UI
+                this.updatePowerupIndicator();
+                this.updateEnemyCounter();
+            }
+            
+            checkCollision(obj1, obj2) {
+                return obj1.x < obj2.x + (obj2.width || 0) &&
+                       obj1.x + (obj1.width || 0) > obj2.x &&
+                       obj1.y < obj2.y + (obj2.height || 0) &&
+                       obj1.y + (obj1.height || 0) > obj2.y;
+            }
+            
+            createParticles(x, y) {
+                for (let i = 0; i < 20; i++) {
+                    this.particles.push({
+                        x: x,
+                        y: y,
+                        vx: (Math.random() - 0.5) * 10,
+                        vy: (Math.random() - 0.5) * 10,
+                        life: 30,
+                        color: `hsl(${Math.random() * 360}, 100%, 50%)`
+                    });
+                }
+            }
+            
+            draw() {
+                this.ctx.clearRect(0, 0, 800, 500);
+                this.ctx.save();
+                this.ctx.translate(-this.camera.x, 0);
+                
+                // Fondo con parallax
+                this.ctx.fillStyle = '#87CEEB';
+                this.ctx.fillRect(this.camera.x, 0, 800, 500);
+                
+                // Montañas de fondo
+                this.ctx.fillStyle = '#90EE90';
+                for (let i = 0; i < this.worldWidth; i += 200) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(i, 480);
+                    this.ctx.lineTo(i + 100, 350);
+                    this.ctx.lineTo(i + 200, 480);
+                    this.ctx.fill();
+                }
+                
+                // Plataformas
+                this.platforms.forEach(platform => {
+                    this.ctx.fillStyle = '#8B4513';
+                    this.ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                    this.ctx.fillStyle = '#A0522D';
+                    this.ctx.fillRect(platform.x, platform.y, platform.width, 3);
+                });
+                
+                // Monedas
+                this.coins.forEach(coin => {
+                    if (!coin.collected) {
+                        this.ctx.fillStyle = '#FFD700';
+                        this.ctx.beginPath();
+                        this.ctx.arc(coin.x, coin.y, coin.radius, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        this.ctx.strokeStyle = '#FFA500';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.stroke();
+                    }
+                });
+                
+                // Power-ups
+                this.powerups.forEach(powerup => {
+                    if (!powerup.collected) {
+                        if (powerup.type === 'star') {
+                            this.ctx.fillStyle = '#FFD700';
+                            this.ctx.beginPath();
+                            this.ctx.arc(powerup.x + 12, powerup.y + 12, 12, 0, Math.PI * 2);
+                            this.ctx.fill();
+                            this.ctx.fillStyle = '#FFA500';
+                            this.ctx.font = '16px Arial';
+                            this.ctx.fillText('⭐', powerup.x, powerup.y + 20);
+                        } else {
+                            this.ctx.fillStyle = '#FF0000';
+                            this.ctx.fillRect(powerup.x, powerup.y, powerup.width, powerup.height);
+                            this.ctx.fillStyle = '#FFFF00';
+                            this.ctx.font = '14px Arial';
+                            this.ctx.fillText('⚡', powerup.x + 2, powerup.y + 18);
+                        }
+                    }
+                });
+                
+                // Enemigos
+                this.enemies.forEach(enemy => {
+                    if (enemy.alive) {
+                        this.ctx.fillStyle = enemy.type === 'flying' ? '#FF1493' : '#8B0000';
+                        this.ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+                        // Ojos
+                        this.ctx.fillStyle = 'white';
+                        this.ctx.fillRect(enemy.x + 5, enemy.y + 5, 8, 8);
+                        this.ctx.fillRect(enemy.x + 17, enemy.y + 5, 8, 8);
+                        this.ctx.fillStyle = '#000';
+                        this.ctx.fillRect(enemy.x + 8, enemy.y + 8, 3, 3);
+                        this.ctx.fillRect(enemy.x + 20, enemy.y + 8, 3, 3);
+                    }
+                });
+                
+                // Láseres
+                this.lasers.forEach(laser => {
+                    this.ctx.fillStyle = '#00FF00';
+                    this.ctx.fillRect(laser.x, laser.y, laser.width, laser.height);
+                });
+                
+                // Partículas
+                this.particles.forEach(particle => {
+                    this.ctx.fillStyle = particle.color;
+                    this.ctx.fillRect(particle.x, particle.y, 4, 4);
+                });
+                
+                // Bandera
+                if (!this.flag.collected) {
+                    this.ctx.fillStyle = '#8B4513';
+                    this.ctx.fillRect(this.flag.x, this.flag.y - 50, 5, 60);
+                    this.ctx.fillStyle = '#FF0000';
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(this.flag.x + 5, this.flag.y - 50);
+                    this.ctx.lineTo(this.flag.x + 45, this.flag.y - 30);
+                    this.ctx.lineTo(this.flag.x + 5, this.flag.y - 10);
+                    this.ctx.fill();
+                }
+                
+                // Jugador
+                if (this.player.invincible) {
+                    this.ctx.fillStyle = `hsl(${Date.now() % 360}, 100%, 50%)`;
+                } else {
+                    this.ctx.fillStyle = '#FF6347';
+                }
+                this.ctx.fillRect(this.player.x, this.player.y, this.player.width, this.player.height);
+                
+                // Efecto de poder
+                if (this.player.hasLaser) {
+                    this.ctx.fillStyle = '#00FF00';
+                    this.ctx.fillRect(this.player.x + this.player.width, this.player.y + 15, 15, 10);
+                }
+                
+                this.ctx.restore();
+            }
+            
+            updatePowerupIndicator() {
+                const indicator = document.getElementById('powerupIndicator');
+                if (this.player.invincible) {
+                    indicator.style.display = 'block';
+                    indicator.textContent = `⭐ Invencible: ${Math.ceil(this.player.invincibleTimer / 60)}s`;
+                } else if (this.player.hasLaser) {
+                    indicator.style.display = 'block';
+                    indicator.textContent = `⚡ Láser: ${Math.ceil(this.player.laserTimer / 60)}s`;
+                } else {
+                    indicator.style.display = 'none';
+                }
+            }
+            
+            updateEnemyCounter() {
+                const alive = this.enemies.filter(e => e.alive).length;
+                document.getElementById('enemyCounter').textContent = `👾 Enemigos: ${alive}`;
+            }
+            
+            gameLoop() {
+                if (!this.levelComplete) {
+                    this.update();
+                    this.draw();
+                    this.animationId = requestAnimationFrame(() => this.gameLoop());
+                }
+            }
+            
+            restartLevel() {
+                this.player.x = 50;
+                this.player.y = 300;
+                this.player.velocityY = 0;
+                this.player.invincible = false;
+                this.player.hasLaser = false;
+                this.gameOver = false;
+                this.lasers = [];
+                this.particles = [];
+                this.enemies.forEach(e => e.alive = true);
+                this.coins.forEach(coin => coin.collected = false);
+                this.powerups.forEach(p => p.collected = false);
+                this.flag.collected = false;
+            }
+            
+            updateScoreDisplay() {
+                document.getElementById('scoreDisplay').textContent = `⭐ ${totalPoints} puntos`;
+            }
+            
+            startDrawingLevel() {
+                document.getElementById('gameContainer').style.display = 'none';
+                if (this.animationId) cancelAnimationFrame(this.animationId);
+                window.removeEventListener('keydown', this.keydownHandler);
+                window.removeEventListener('keyup', this.keyupHandler);
+                startDrawingActivity();
+            }
+        }
+
+        // Actividad de dibujo mejorada con cubeta de pintura
+        let drawingState = {
+            tool: 'pencil',
+            color: '#000000',
+            isDrawing: false,
+            isDrawingShape: false,
+            lastX: 0,
+            lastY: 0,
+            startX: 0,
+            startY: 0,
+            history: [],
+            historyIndex: -1,
+            shapes: [],
+            currentShape: null,
+            timer: 120,
+            timerInterval: null,
+            tempCanvas: null
+        };
+
+        function startDrawingActivity() {
+            document.getElementById('drawingScreen').style.display = 'block';
+            document.getElementById('gameContainer').style.display = 'none';
+            
+            // Seleccionar instrucción aleatoria
+            let availableInstructions = instructions.filter(i => !usedInstructions.includes(i));
+            if (availableInstructions.length === 0) {
+                usedInstructions = [];
+                availableInstructions = instructions;
+            }
+            currentInstruction = availableInstructions[Math.floor(Math.random() * availableInstructions.length)];
+            usedInstructions.push(currentInstruction);
+            document.getElementById('instruction').textContent = currentInstruction;
+            
+            // Configurar colores
+            const colorsDiv = document.getElementById('colors');
+            colorsDiv.innerHTML = '';
+            const colors = ['#000000', '#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF', '#FFA500', '#800080', '#A52A2A'];
+            colors.forEach((color, index) => {
+                const colorBtn = document.createElement('div');
+                colorBtn.className = 'color-btn';
+                if (index === 0) colorBtn.classList.add('selected');
+                colorBtn.style.backgroundColor = color;
+                colorBtn.onclick = () => selectColor(color, colorBtn);
+                colorsDiv.appendChild(colorBtn);
+            });
+            
+            // Configurar figuras
+            const shapesDiv = document.getElementById('shapes');
+            shapesDiv.innerHTML = '';
+            
+            const shapes = [
+                { name: 'circle', icon: '⭕', label: 'Círculo' },
+                { name: 'square', icon: '⬛', label: 'Cuadrado' },
+                { name: 'triangle', icon: '🔺', label: 'Triángulo' },
+                { name: 'star', icon: '⭐', label: 'Estrella' },
+                { name: 'plus', icon: '➕', label: 'Suma' },
+                { name: 'minus', icon: '➖', label: 'Resta' },
+                { name: 'equal', icon: '🟰', label: 'Igual' }
+            ];
+            
+            shapes.forEach(shape => {
+                const shapeBtn = document.createElement('div');
+                shapeBtn.className = 'shape-btn';
+                shapeBtn.innerHTML = `${shape.icon}<span style="font-size:10px;position:absolute;bottom:-18px;">${shape.label}</span>`;
+                shapeBtn.onclick = () => selectShape(shape.name, shapeBtn);
+                shapesDiv.appendChild(shapeBtn);
+            });
+            
+            // Configurar canvas
+            const canvas = document.getElementById('drawingCanvas');
+            canvas.width = 1000;
+            canvas.height = 500;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Resetear estado
+            drawingState.history = [canvas.toDataURL()];
+            drawingState.historyIndex = 0;
+            drawingState.shapes = [];
+            drawingState.tool = 'pencil';
+            drawingState.color = '#000000';
+            drawingState.currentShape = null;
+            
+            // Event listeners del canvas
+            canvas.onmousedown = handleMouseDown;
+            canvas.onmousemove = handleMouseMove;
+            canvas.onmouseup = handleMouseUp;
+            canvas.onmouseout = handleMouseUp;
+            
+            // Configurar timer
+            drawingState.timer = 120;
+            updateTimerDisplay();
+            if (drawingState.timerInterval) clearInterval(drawingState.timerInterval);
+            drawingState.timerInterval = setInterval(() => {
+                drawingState.timer--;
+                updateTimerDisplay();
+                if (drawingState.timer <= 0) {
+                    clearInterval(drawingState.timerInterval);
+                    freezeCanvas();
+                    evaluateDrawing();
+                }
+            }, 1000);
+            
+            updateToolUI();
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(drawingState.timer / 60);
+            const seconds = drawingState.timer % 60;
+            document.getElementById('timer').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function freezeCanvas() {
+            const canvas = document.getElementById('drawingCanvas');
+            canvas.onmousedown = null;
+            canvas.onmousemove = null;
+            canvas.onmouseup = null;
+            document.querySelectorAll('.color-btn, .shape-btn, .tool-btn').forEach(btn => {
+                btn.style.pointerEvents = 'none';
+                btn.style.opacity = '0.5';
+            });
+        }
+
+        function selectColor(color, element) {
+            drawingState.color = color;
+            document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        function selectShape(shapeName, element) {
+            drawingState.currentShape = shapeName;
+            drawingState.tool = 'shape';
+            document.querySelectorAll('.shape-btn').forEach(btn => btn.classList.remove('selected-shape'));
+            element.classList.add('selected-shape');
+            updateToolUI();
+        }
+
+        function setTool(tool) {
+            drawingState.tool = tool;
+            drawingState.currentShape = null;
+            document.querySelectorAll('.shape-btn').forEach(btn => btn.classList.remove('selected-shape'));
+            updateToolUI();
+        }
+
+        function updateToolUI() {
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('selected-tool'));
+            if (drawingState.tool === 'pencil') {
+                document.getElementById('pencilTool').classList.add('selected-tool');
+            } else if (drawingState.tool === 'eraser') {
+                document.getElementById('eraserTool').classList.add('selected-tool');
+            } else if (drawingState.tool === 'bucket') {
+                document.getElementById('bucketTool').classList.add('selected-tool');
+            }
+        }
+
+        function handleMouseDown(e) {
+            const canvas = document.getElementById('drawingCanvas');
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            if (drawingState.tool === 'bucket') {
+                // Relleno con cubeta
+                floodFill(canvas, Math.floor(x), Math.floor(y), drawingState.color);
+                saveState();
+            } else if (drawingState.tool === 'shape' && drawingState.currentShape) {
+                // Iniciar dibujo de figura
+                drawingState.isDrawingShape = true;
+                drawingState.startX = x;
+                drawingState.startY = y;
+                drawingState.lastX = x;
+                drawingState.lastY = y;
+                drawingState.tempCanvas = canvas.toDataURL();
+            } else {
+                // Dibujo libre
+                drawingState.isDrawing = true;
+                drawingState.lastX = x;
+                drawingState.lastY = y;
+            }
+        }
+
+        function floodFill(canvas, startX, startY, fillColor) {
+            const ctx = canvas.getContext('2d');
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // Obtener color del pixel inicial
+            const startPos = (startY * width + startX) * 4;
+            const startR = data[startPos];
+            const startG = data[startPos + 1];
+            const startB = data[startPos + 2];
+            const startA = data[startPos + 3];
+            
+            // Convertir color de relleno a RGB
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.fillStyle = fillColor;
+            tempCtx.fillRect(0, 0, 1, 1);
+            const fillData = tempCtx.getImageData(0, 0, 1, 1).data;
+            const fillR = fillData[0];
+            const fillG = fillData[1];
+            const fillB = fillData[2];
+            
+            // Si el color es el mismo, no hacer nada
+            if (startR === fillR && startG === fillG && startB === fillB && startA === fillData[3]) {
+                return;
+            }
+            
+            // Algoritmo de flood fill
+            const stack = [[startX, startY]];
+            const visited = new Set();
+            
+            while (stack.length > 0) {
+                const [x, y] = stack.pop();
+                const key = `${x},${y}`;
+                
+                if (x < 0 || x >= width || y < 0 || y >= height || visited.has(key)) {
+                    continue;
+                }
+                
+                const pos = (y * width + x) * 4;
+                if (Math.abs(data[pos] - startR) > 10 || 
+                    Math.abs(data[pos + 1] - startG) > 10 || 
+                    Math.abs(data[pos + 2] - startB) > 10) {
+                    continue;
+                }
+                
+                visited.add(key);
+                data[pos] = fillR;
+                data[pos + 1] = fillG;
+                data[pos + 2] = fillB;
+                data[pos + 3] = 255;
+                
+                stack.push([x + 1, y]);
+                stack.push([x - 1, y]);
+                stack.push([x, y + 1]);
+                stack.push([x, y - 1]);
+            }
+            
+            ctx.putImageData(imageData, 0, 0);
+        }
+
+        function handleMouseMove(e) {
+            const canvas = document.getElementById('drawingCanvas');
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            if (drawingState.isDrawingShape && drawingState.tempCanvas) {
+                const img = new Image();
+                img.src = drawingState.tempCanvas;
+                img.onload = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0);
+                    drawShapePreview(ctx, drawingState.startX, drawingState.startY, x, y);
+                };
+                drawingState.lastX = x;
+                drawingState.lastY = y;
+            } else if (drawingState.isDrawing) {
+                ctx.lineWidth = drawingState.tool === 'eraser' ? 20 : 5;
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = drawingState.tool === 'eraser' ? '#FFFFFF' : drawingState.color;
+                
+                ctx.beginPath();
+                ctx.moveTo(drawingState.lastX, drawingState.lastY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                
+                drawingState.lastX = x;
+                drawingState.lastY = y;
+            }
+        }
+
+        function handleMouseUp(e) {
+            const canvas = document.getElementById('drawingCanvas');
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            if (drawingState.isDrawingShape) {
+                if (drawingState.tempCanvas) {
+                    const img = new Image();
+                    img.src = drawingState.tempCanvas;
+                    img.onload = () => {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0);
+                        drawFinalShape(ctx, drawingState.startX, drawingState.startY, x, y);
+                        drawingState.shapes.push({
+                            type: drawingState.currentShape,
+                            x: drawingState.startX,
+                            y: drawingState.startY,
+                            endX: x,
+                            endY: y,
+                            color: drawingState.color
+                        });
+                        saveState();
+                    };
+                }
+                drawingState.isDrawingShape = false;
+                drawingState.tempCanvas = null;
+            } else if (drawingState.isDrawing) {
+                drawingState.isDrawing = false;
+                saveState();
+            }
+        }
+
+        function drawShapePreview(ctx, startX, startY, currentX, currentY) {
+            ctx.strokeStyle = drawingState.color;
+            ctx.fillStyle = drawingState.color + '80';
+            ctx.lineWidth = 2;
+            
+            const width = currentX - startX;
+            const height = currentY - startY;
+            
+            switch (drawingState.currentShape) {
+                case 'circle':
+                    const radius = Math.sqrt(width * width + height * height) / 2;
+                    const centerX = startX + width / 2;
+                    const centerY = startY + height / 2;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, Math.abs(radius), 0, Math.PI * 2);
+                    ctx.stroke();
+                    break;
+                    
+                case 'square':
+                    const size = Math.max(Math.abs(width), Math.abs(height));
+                    const squareX = width >= 0 ? startX : startX - size;
+                    const squareY = height >= 0 ? startY : startY - size;
+                    ctx.beginPath();
+                    ctx.rect(squareX, squareY, size, size);
+                    ctx.stroke();
+                    break;
+                    
+                case 'triangle':
+                    ctx.beginPath();
+                    ctx.moveTo(startX + width / 2, startY);
+                    ctx.lineTo(startX + width, startY + height);
+                    ctx.lineTo(startX, startY + height);
+                    ctx.closePath();
+                    ctx.stroke();
+                    break;
+                    
+                case 'star':
+                    drawStar(ctx, startX + width / 2, startY + height / 2, 
+                            Math.min(Math.abs(width), Math.abs(height)) / 2, 5);
+                    break;
+                    
+                case 'plus':
+                    ctx.beginPath();
+                    ctx.moveTo(startX + width / 2, startY);
+                    ctx.lineTo(startX + width / 2, startY + height);
+                    ctx.moveTo(startX, startY + height / 2);
+                    ctx.lineTo(startX + width, startY + height / 2);
+                    ctx.stroke();
+                    break;
+                    
+                case 'minus':
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY + height / 2);
+                    ctx.lineTo(startX + width, startY + height / 2);
+                    ctx.stroke();
+                    break;
+                    
+                case 'equal':
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY + height * 0.4);
+                    ctx.lineTo(startX + width, startY + height * 0.4);
+                    ctx.moveTo(startX, startY + height * 0.6);
+                    ctx.lineTo(startX + width, startY + height * 0.6);
+                    ctx.stroke();
+                    break;
+            }
+        }
+
+        function drawFinalShape(ctx, startX, startY, endX, endY) {
+            ctx.strokeStyle = drawingState.color;
+            ctx.fillStyle = drawingState.color + '40';
+            ctx.lineWidth = 3;
+            
+            const width = endX - startX;
+            const height = endY - startY;
+            
+            switch (drawingState.currentShape) {
+                case 'circle':
+                    const radius = Math.sqrt(width * width + height * height) / 2;
+                    const centerX = startX + width / 2;
+                    const centerY = startY + height / 2;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, Math.abs(radius), 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    break;
+                    
+                case 'square':
+                    const size = Math.max(Math.abs(width), Math.abs(height));
+                    const squareX = width >= 0 ? startX : startX - size;
+                    const squareY = height >= 0 ? startY : startY - size;
+                    ctx.beginPath();
+                    ctx.rect(squareX, squareY, size, size);
+                    ctx.fill();
+                    ctx.stroke();
+                    break;
+                    
+                case 'triangle':
+                    ctx.beginPath();
+                    ctx.moveTo(startX + width / 2, startY);
+                    ctx.lineTo(startX + width, startY + height);
+                    ctx.lineTo(startX, startY + height);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    break;
+                    
+                case 'star':
+                    drawStarFilled(ctx, startX + width / 2, startY + height / 2, 
+                                Math.min(Math.abs(width), Math.abs(height)) / 2, 5);
+                    break;
+                    
+                case 'plus':
+                    ctx.lineWidth = 5;
+                    ctx.beginPath();
+                    ctx.moveTo(startX + width / 2, startY);
+                    ctx.lineTo(startX + width / 2, startY + height);
+                    ctx.moveTo(startX, startY + height / 2);
+                    ctx.lineTo(startX + width, startY + height / 2);
+                    ctx.stroke();
+                    break;
+                    
+                case 'minus':
+                    ctx.lineWidth = 5;
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY + height / 2);
+                    ctx.lineTo(startX + width, startY + height / 2);
+                    ctx.stroke();
+                    break;
+                    
+                case 'equal':
+                    ctx.lineWidth = 5;
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY + height * 0.4);
+                    ctx.lineTo(startX + width, startY + height * 0.4);
+                    ctx.moveTo(startX, startY + height * 0.6);
+                    ctx.lineTo(startX + width, startY + height * 0.6);
+                    ctx.stroke();
+                    break;
+            }
+        }
+
+        function drawStar(ctx, cx, cy, radius, points) {
+            ctx.beginPath();
+            for (let i = 0; i < points * 2; i++) {
+                const r = i % 2 === 0 ? radius : radius / 2;
+                const angle = (i * Math.PI) / points - Math.PI / 2;
+                const x = cx + Math.cos(angle) * r;
+                const y = cy + Math.sin(angle) * r;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.stroke();
+        }
+
+        function drawStarFilled(ctx, cx, cy, radius, points) {
+            ctx.beginPath();
+            for (let i = 0; i < points * 2; i++) {
+                const r = i % 2 === 0 ? radius : radius / 2;
+                const angle = (i * Math.PI) / points - Math.PI / 2;
+                const x = cx + Math.cos(angle) * r;
+                const y = cy + Math.sin(angle) * r;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function saveState() {
+            const canvas = document.getElementById('drawingCanvas');
+            drawingState.history = drawingState.history.slice(0, drawingState.historyIndex + 1);
+            drawingState.history.push(canvas.toDataURL());
+            drawingState.historyIndex++;
+        }
+
+        function undo() {
+            if (drawingState.historyIndex > 0) {
+                drawingState.historyIndex--;
+                const canvas = document.getElementById('drawingCanvas');
+                const ctx = canvas.getContext('2d');
+                const img = new Image();
+                img.src = drawingState.history[drawingState.historyIndex];
+                img.onload = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0);
+                };
+            }
+        }
+
+        function redo() {
+            if (drawingState.historyIndex < drawingState.history.length - 1) {
+                drawingState.historyIndex++;
+                const canvas = document.getElementById('drawingCanvas');
+                const ctx = canvas.getContext('2d');
+                const img = new Image();
+                img.src = drawingState.history[drawingState.historyIndex];
+                img.onload = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0);
+                };
+            }
+        }
+
+        function clearCanvas() {
+            const canvas = document.getElementById('drawingCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawingState.shapes = [];
+            saveState();
+        }
+
+        function evaluateDrawing() {
+            if (drawingState.timerInterval) clearInterval(drawingState.timerInterval);
+            freezeCanvas();
+            
+            const bonusPoints = Math.floor(drawingState.timer / 10);
+            totalPoints += 20 + bonusPoints;
+            document.getElementById('scoreDisplay').textContent = `⭐ ${totalPoints} puntos`;
+            
+            showPointsAnimation(20 + bonusPoints);
+        }
+
+        function showPointsAnimation(points) {
+            const overlay = document.getElementById('animationOverlay');
+            const pointsAnim = document.getElementById('pointsAnimation');
+            const nextBtn = document.getElementById('nextButton');
+            
+            overlay.style.display = 'flex';
+            nextBtn.style.display = 'none';
+            
+            let displayPoints = 0;
+            const interval = setInterval(() => {
+                displayPoints += 1;
+                pointsAnim.textContent = `+${displayPoints} ⭐`;
+                if (displayPoints >= points) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        nextBtn.style.display = 'block';
+                    }, 500);
+                }
+            }, 50);
+        }
+
+        function nextLevel() {
+            document.getElementById('animationOverlay').style.display = 'none';
+            currentLevel++;
+            
+            if (currentLevel <= 5) {
+                if (currentLevel % 2 === 0) {
+                    new PlatformGame(currentLevel);
+                } else {
+                    startDrawingActivity();
+                }
+            } else {
+                alert('¡Felicidades! Has completado todos los niveles. Puntuación total: ' + totalPoints);
+                resetGame();
+            }
+        }
+
+        function resetGame() {
+            totalPoints = 0;
+            currentLevel = 1;
+            usedInstructions = [];
+            document.getElementById('scoreDisplay').textContent = '⭐ 0 puntos';
+            document.getElementById('drawingScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'block';
+            document.getElementById('scoreDisplay').style.display = 'none';
+        }
+
+        function startPlatformLevel() {
+            new PlatformGame(currentLevel);
+        }
+    </script>
+</body>
+</html>
